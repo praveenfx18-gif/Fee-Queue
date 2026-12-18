@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+
+<title>FEE QUEUE | Student Token Portal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, #242424 0%, transparent 45%),
+    #080808;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px 25px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.055);
+  backdrop-filter: blur(20px);
+  border-radius: 22px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.5);
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.logo h1 {
+  font-size: 30px;
+  letter-spacing: 5px;
+  font-weight: 800;
+}
+
+.logo h1 span {
+  color: #d6a75c;
+}
+
+.logo p {
+  color: #999;
+  font-size: 12px;
+  margin-top: 9px;
+  letter-spacing: 1.5px;
+}
+
+.heading {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+
+.description {
+  color: #999;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.form-group {
+  margin-bottom: 19px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 9px;
+  color: #ddd;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 10px;
+  background: rgba(0,0,0,.45);
+  color: white;
+  outline: none;
+  font-size: 15px;
+}
+
+input:focus {
+  border-color: #d6a75c;
+  box-shadow: 0 0 0 3px rgba(214,167,92,.10);
+}
+
+input::placeholder {
+  color: #777;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg,#d6a75c,#f0ce8c);
+  color: #17120a;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.message {
+  display: none;
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.message.show {
+  display: block;
+}
+
+.message.error {
+  background: rgba(255,70,70,.12);
+  color: #ff9292;
+  border: 1px solid rgba(255,70,70,.2);
+}
+
+.message.success {
+  background: rgba(70,200,130,.12);
+  color: #8ce5b0;
+  border: 1px solid rgba(70,200,130,.2);
+}
+
+.result {
+  display: none;
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid rgba(214,167,92,.35);
+  background: rgba(214,167,92,.07);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.result.show {
+  display: block;
+}
+
+.result-label {
+  color: #aaa;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.token-number {
+  font-size: 48px;
+  font-weight: 800;
+  color: #e9bd75;
+  margin: 12px 0;
+}
+
+.reference {
+  margin-top: 18px;
+  padding: 12px;
+  background: rgba(0,0,0,.35);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.copy-btn {
+  margin-top: 12px;
+  background: rgba(255,255,255,.12);
+  color: white;
+  border: 1px solid rgba(255,255,255,.15);
+}
+
+.privacy {
+  margin-top: 20px;
+  color: #888;
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.footer {
+  margin-top: 25px;
+  text-align: center;
+  color: #666;
+  font-size: 11px;
+}
+
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+  <header class="logo">
+    <h1>FEE <span>QUEUE</span></h1>
+    <p>COLLEGE FEE QUEUE MANAGEMENT</p>
+  </header>
+
+  <section id="formSection">
+
+    <h2 class="heading">Generate Your Token</h2>
+
+    <p class="description">
+      Enter your student details below to receive your fee payment queue token.
+    </p>
+
+    <form id="tokenForm">
+
+      <div class="form-group">
+        <label for="studentName">Student Name</label>
+        <input
+          type="text"
+          id="studentName"
+          placeholder="Enter student full name"
+          maxlength="150"
+          autocomplete="name"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="admissionNumber">Admission Number</label>
+        <input
+          type="text"
+          id="admissionNumber"
+          placeholder="Enter admission number"
+          maxlength="50"
+          autocomplete="off"
+          required
+        >
+      </div>
+
+      <button type="submit" id="generateBtn">
+        Generate Token
+      </button>
+
+    </form>
+
+    <div id="message" class="message"></div>
+
+  </section>
+
+  <section id="result" class="result">
+
+    <p class="result-label">YOUR QUEUE TOKEN</p>
+
+    <div id="tokenNumber" class="token-number">F001</div>
+
+    <p style="color:#aaa;font-size:13px;">
+      Your token has been generated successfully.
+    </p>
+
+    <div class="reference">
+      <p style="color:#aaa;margin-bottom:8px;">
+        PRIVATE REFERENCE CODE
+      </p>
+
+      <strong id="referenceCode"></strong>
+
+      <button
+        type="button"
+        class="copy-btn"
+        id="copyReferenceBtn"
+      >
+        Copy Reference Code
+      </button>
+    </div>
+
+    <p class="privacy">
+      Save your token and private reference code.
+      Do not share your private reference code with others.
+    </p>
+
+  </section>
+
+  <p class="privacy">
+    Student information is collected for queue management.
+    Your name and admission number are not displayed on the
+    public TV queue screen.
+  </p>
+
+  <footer class="footer">
+    FEE QUEUE © 2026
+  </footer>
+
+</main>
+
+<script>
+/* SUPABASE CONNECTION */
+
+const SUPABASE_URL =
+  "https://lhfpdazcehqyhqnvhryb.supabase.co";
+
+const SUPABASE_ANON_KEY =
+  "sb_publishable_pZG14p34-tvEAB2EEl3Bjg_E6ytZgxu";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+
+/* ELEMENTS */
+
+const tokenForm = document.getElementById("tokenForm");
+const generateBtn = document.getElementById("generateBtn");
+const messageBox = document.getElementById("message");
+const resultBox = document.getElementById("result");
+
+function showMessage(text, type) {
+  messageBox.textContent = text;
+  messageBox.className = "message show " + type;
+}
+
+
+/* GENERATE PUBLIC TOKEN */
+
+tokenForm.addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const studentName =
+    document.getElementById("studentName").value.trim();
+
+  const admissionNumber =
+    document.getElementById("admissionNumber").value.trim();
+
+  if (!studentName || !admissionNumber) {
+    showMessage("Please enter both student details.", "error");
+    return;
+  }
+
+  generateBtn.disabled = true;
+  generateBtn.textContent = "Generating Token...";
+
+  messageBox.className = "message";
+  resultBox.classList.remove("show");
+
+  try {
+
+    const { data, error } = await db.rpc(
+      "generate_public_token",
+      {
+        p_student_name: studentName,
+        p_admission_number: admissionNumber
+      }
+    );
+
+    if (error) throw error;
+
+    const token = Array.isArray(data) ? data[0] : data;
+
+    if (!token || !token.token_number || !token.private_reference) {
+      throw new Error("Token response was incomplete. Please contact the college.");
+    }
+
+    document.getElementById("tokenNumber").textContent =
+      "F" + String(token.token_number).padStart(3, "0");
+
+    document.getElementById("referenceCode").textContent =
+      token.private_reference;
+
+    resultBox.classList.add("show");
+
+    tokenForm.reset();
+
+    showMessage(
+      "Your token has been generated successfully.",
+      "success"
+    );
+
+  } catch (error) {
+
+    showMessage(
+      error.message || "Unable to generate token. Please try again.",
+      "error"
+    );
+
+  } finally {
+
+    generateBtn.disabled = false;
+    generateBtn.textContent = "Generate Token";
+
+  }
+
+});
+
+
+/* COPY PRIVATE REFERENCE */
+
+document.getElementById("copyReferenceBtn")
+  .addEventListener("click", async function() {
+
+    const reference =
+      document.getElementById("referenceCode").textContent;
+
+    try {
+      await navigator.clipboard.writeText(reference);
+      this.textContent = "Copied Successfully";
+    } catch {
+      showMessage(
+        "Please manually copy your reference code.",
+        "error"
+      );
+    }
+
+  });
+
+</script>
+
+</body>
+      </html>
+      
