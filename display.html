@@ -1,294 +1,180 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fee Queue - Live Display</title>
-
+<title>Fee Queue | TV Display</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top,#292929,#090909 65%);
+  color:#fff;
+  font-family:Arial,sans-serif;
+  padding:24px;
 }
-
-body {
-    min-height: 100vh;
-    background:
-      radial-gradient(circle at top left, #252525, transparent 45%),
-      #090909;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    padding: 25px;
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;flex-wrap:wrap;gap:15px;
+  border-bottom:1px solid #ffffff25;padding-bottom:20px;
 }
-
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 35px;
-    border-bottom: 1px solid #333;
-    padding-bottom: 20px;
+h1{margin:0;color:#e8bd68;font-size:clamp(25px,4vw,42px)}
+.sub{color:#aaa;margin-top:7px}
+button{
+  background:#e8bd68;color:#111;border:0;
+  padding:12px 18px;border-radius:8px;
+  font-weight:bold;cursor:pointer;
 }
-
-.logo {
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 2px;
+h2{color:#e8bd68;margin:25px 0 15px}
+.active-grid,.waiting-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
 }
-
-.logo span {
-    color: #f5b942;
+.card{
+  background:#ffffff12;border:1px solid #ffffff25;
+  border-radius:15px;padding:22px;
+  box-shadow:0 8px 25px #0005;
 }
-
-#clock {
-    color: #aaa;
-    font-size: 17px;
+.token{
+  font-size:clamp(35px,5vw,55px);
+  font-weight:800;color:#e8bd68;margin:10px 0;
 }
-
-.heading {
-    text-align: center;
-    margin-bottom: 30px;
+.counter{font-size:19px;color:#fff}
+.status{color:#aaa;font-size:13px;letter-spacing:1px}
+.admission{color:#bbb;margin-top:12px}
+.waiting-card{
+  background:#ffffff0c;border:1px solid #ffffff1c;
+  padding:16px;border-radius:12px;
+  display:flex;justify-content:space-between;gap:10px;
+  align-items:center;
 }
-
-.heading h1 {
-    font-size: clamp(28px, 5vw, 48px);
-    color: #f5b942;
-}
-
-.heading p {
-    color: #999;
-    margin-top: 10px;
-}
-
-#tokenGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 22px;
-}
-
-.token-card {
-    background: rgba(255,255,255,0.055);
-    border: 1px solid rgba(255,255,255,0.13);
-    border-radius: 20px;
-    padding: 28px;
-    text-align: center;
-    box-shadow: 0 12px 35px rgba(0,0,0,.3);
-}
-
-.token-card.serving {
-    border: 1px solid #e9ae38;
-    background: linear-gradient(145deg, #282116, #111);
-}
-
-.status {
-    display: inline-block;
-    padding: 7px 17px;
-    border-radius: 30px;
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    background: #454545;
-    color: white;
-}
-
-.serving .status {
-    background: #176c40;
-    color: #c7ffdb;
-}
-
-.token-number {
-    font-size: clamp(55px, 8vw, 85px);
-    font-weight: 800;
-    margin: 18px 0;
-    color: #f5b942;
-}
-
-.details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 20px;
-}
-
-.detail {
-    background: rgba(255,255,255,.06);
-    padding: 15px 8px;
-    border-radius: 12px;
-    overflow-wrap: anywhere;
-}
-
-.detail small {
-    display: block;
-    color: #999;
-    margin-bottom: 9px;
-    font-size: 11px;
-}
-
-.detail strong {
-    font-size: 17px;
-}
-
-.empty {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 65px 20px;
-    color: #aaa;
-    background: rgba(255,255,255,.04);
-    border-radius: 20px;
-}
-
-footer {
-    text-align: center;
-    margin-top: 45px;
-    color: #777;
-    font-size: 13px;
-}
-
-#connection {
-    color: #aaa;
-    font-size: 12px;
-    margin-top: 10px;
-}
-
-@media(max-width:600px) {
-    body { padding: 15px; }
-    .logo { font-size: 23px; }
-}
+.waiting-token{font-size:25px;font-weight:bold;color:#fff}
+.waiting-counter{color:#aaa;font-size:14px}
+.empty{color:#888;padding:25px;background:#ffffff0b;border-radius:12px}
+footer{color:#777;text-align:center;margin-top:35px;font-size:13px}
+@media(max-width:600px){body{padding:15px}}
 </style>
 </head>
 
 <body>
-
 <header>
-    <div class="logo">FEE <span>QUEUE</span></div>
-    <div id="clock">Loading time...</div>
+  <div>
+    <h1>FEE QUEUE</h1>
+    <div class="sub">College Fee Queue Management System</div>
+  </div>
+  <button id="voiceBtn" onclick="enableVoice()">🔊 Enable Voice</button>
 </header>
 
-<section class="heading">
-    <h1>LIVE TOKEN DISPLAY</h1>
-    <p>Please proceed to your assigned counter when your token is called.</p>
-</section>
+<h2>NOW SERVING</h2>
+<div class="active-grid" id="activeTokens">
+  <div class="empty">Loading active tokens...</div>
+</div>
 
-<main id="tokenGrid">
-    <div class="empty">Loading queue...</div>
-</main>
+<h2>UPCOMING QUEUE</h2>
+<div class="waiting-grid" id="waitingTokens">
+  <div class="empty">Loading waiting queue...</div>
+</div>
 
-<footer>
-    <p>College Fee Queue Management System</p>
-    <p id="connection">Connecting...</p>
-</footer>
+<footer>Live Queue Display • Auto Refresh Enabled</footer>
 
 <script>
-const SUPABASE_URL =
-"https://lhfpdazcehqyhqnvhryb.supabase.co";
+const SUPABASE_URL = "https://lhfpdazcehqyhqnvhryb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pZG14p34-tvEAB2EEl3Bjg_E6ytZgxu";
 
-const SUPABASE_KEY =
-"sb_publishable_pZG14p34-tvEAB2EEl3Bjg_E6ytZgxu";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+let voiceEnabled = false;
+const announcedTokens = new Set();
 
-const grid = document.getElementById("tokenGrid");
-const connection = document.getElementById("connection");
-
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#039;"
+  })[char]);
 }
 
-function updateClock() {
-    document.getElementById("clock").textContent =
-        new Date().toLocaleString("en-IN", {
-            timeZone: "Asia/Kolkata",
-            dateStyle: "medium",
-            timeStyle: "medium"
-        });
+function formatToken(number){
+  return "F" + String(number).padStart(3,"0");
 }
 
-async function loadTokens() {
-    try {
-        const { data, error } = await db.rpc(
-            "get_public_queue_display"
-        );
+function announceToken(token){
+  if(!voiceEnabled || token.token_status !== "CALLED") return;
 
-        if (error) throw error;
+  const key = `${token.token_number}-${token.counter_name}`;
+  if(announcedTokens.has(key)) return;
 
-        if (!data || data.length === 0) {
-            grid.innerHTML = `
-                <div class="empty">
-                    <h2>No Active Tokens</h2>
-                    <p>Currently no tokens are being called.</p>
-                </div>
-            `;
-        } else {
-            grid.innerHTML = data.map(token => {
-                const isServing =
-                    token.token_status === "SERVING";
+  announcedTokens.add(key);
 
-                return `
-                <article class="token-card ${isServing ? "serving" : ""}">
-                    <span class="status">
-                        ${isServing ? "SERVING" : "PLEASE PROCEED"}
-                    </span>
+  if(!("speechSynthesis" in window)) return;
 
-                    <div class="token-number">
-                        ${escapeHTML(token.token_number)}
-                    </div>
+  const message = new SpeechSynthesisUtterance(
+    `Token ${formatToken(token.token_number)}, please proceed to ${token.counter_name || "the counter"}.`
+  );
 
-                    <div class="details">
-                        <div class="detail">
-                            <small>COUNTER</small>
-                            <strong>
-                                ${escapeHTML(token.counter_name || "Not Assigned")}
-                            </strong>
-                        </div>
-
-                        <div class="detail">
-                            <small>ADMISSION NO.</small>
-                            <strong>
-                                ${escapeHTML(token.admission_display || "N/A")}
-                            </strong>
-                        </div>
-                    </div>
-                </article>
-                `;
-            }).join("");
-        }
-
-        connection.textContent =
-            "● LIVE DATA · Last updated: " +
-            new Date().toLocaleTimeString("en-IN");
-
-        connection.style.color = "#65d995";
-
-    } catch (error) {
-        console.error("Display error:", error);
-
-        connection.textContent =
-            "Connection issue. Retrying automatically...";
-
-        connection.style.color = "#ff7777";
-    }
+  message.lang = "en-IN";
+  message.rate = 0.9;
+  window.speechSynthesis.speak(message);
 }
 
-updateClock();
+function enableVoice(){
+  if(!("speechSynthesis" in window)){
+    alert("Voice announcement is not supported in this browser.");
+    return;
+  }
+
+  voiceEnabled = true;
+  document.getElementById("voiceBtn").textContent = "🔊 Voice Enabled";
+
+  // Browser voice permission check
+  window.speechSynthesis.cancel();
+  loadTokens();
+}
+
+async function loadTokens(){
+  const {data,error} = await db.rpc("get_public_queue_display");
+
+  if(error){
+    console.error("Queue display error:",error);
+    document.getElementById("activeTokens").innerHTML =
+      '<div class="empty">Unable to load active tokens.</div>';
+    document.getElementById("waitingTokens").innerHTML =
+      '<div class="empty">Unable to load waiting queue.</div>';
+    return;
+  }
+
+  const rows = data || [];
+  const active = rows.filter(t =>
+    ["CALLED","SERVING"].includes(t.token_status)
+  );
+  const waiting = rows.filter(t => t.token_status === "WAITING");
+
+  document.getElementById("activeTokens").innerHTML =
+    active.length ? active.map(t => `
+      <div class="card">
+        <div class="status">${escapeHTML(t.token_status)}</div>
+        <div class="token">${formatToken(t.token_number)}</div>
+        <div class="counter">${escapeHTML(t.counter_name || "Counter")}</div>
+        <div class="admission">Admission: ${escapeHTML(t.admission_display || "—")}</div>
+      </div>
+    `).join("") : '<div class="empty">No active tokens right now.</div>';
+
+  document.getElementById("waitingTokens").innerHTML =
+    waiting.length ? waiting.map(t => `
+      <div class="waiting-card">
+        <div class="waiting-token">${formatToken(t.token_number)}</div>
+        <div class="waiting-counter">WAITING</div>
+      </div>
+    `).join("") : '<div class="empty">No waiting tokens.</div>';
+
+  active.forEach(announceToken);
+}
+
 loadTokens();
-
-setInterval(updateClock, 1000);
-setInterval(loadTokens, 5000);
+setInterval(loadTokens,5000);
 </script>
-
 </body>
 </html>
