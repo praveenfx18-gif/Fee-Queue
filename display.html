@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fee Queue - Live Display</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, #252525, transparent 45%),
+      #090909;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    padding: 25px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 35px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 20px;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.logo span {
+    color: #f5b942;
+}
+
+#clock {
+    color: #aaa;
+    font-size: 17px;
+}
+
+.heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.heading h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    color: #f5b942;
+}
+
+.heading p {
+    color: #999;
+    margin-top: 10px;
+}
+
+#tokenGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 22px;
+}
+
+.token-card {
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 20px;
+    padding: 28px;
+    text-align: center;
+    box-shadow: 0 12px 35px rgba(0,0,0,.3);
+}
+
+.token-card.serving {
+    border: 1px solid #e9ae38;
+    background: linear-gradient(145deg, #282116, #111);
+}
+
+.status {
+    display: inline-block;
+    padding: 7px 17px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    background: #454545;
+    color: white;
+}
+
+.serving .status {
+    background: #176c40;
+    color: #c7ffdb;
+}
+
+.token-number {
+    font-size: clamp(55px, 8vw, 85px);
+    font-weight: 800;
+    margin: 18px 0;
+    color: #f5b942;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.detail {
+    background: rgba(255,255,255,.06);
+    padding: 15px 8px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.detail small {
+    display: block;
+    color: #999;
+    margin-bottom: 9px;
+    font-size: 11px;
+}
+
+.detail strong {
+    font-size: 17px;
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 65px 20px;
+    color: #aaa;
+    background: rgba(255,255,255,.04);
+    border-radius: 20px;
+}
+
+footer {
+    text-align: center;
+    margin-top: 45px;
+    color: #777;
+    font-size: 13px;
+}
+
+#connection {
+    color: #aaa;
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+@media(max-width:600px) {
+    body { padding: 15px; }
+    .logo { font-size: 23px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">FEE <span>QUEUE</span></div>
+    <div id="clock">Loading time...</div>
+</header>
+
+<section class="heading">
+    <h1>LIVE TOKEN DISPLAY</h1>
+    <p>Please proceed to your assigned counter when your token is called.</p>
+</section>
+
+<main id="tokenGrid">
+    <div class="empty">Loading queue...</div>
+</main>
+
+<footer>
+    <p>College Fee Queue Management System</p>
+    <p id="connection">Connecting...</p>
+</footer>
+
+<script>
+const SUPABASE_URL =
+"https://lhfpdazcehqyhqnvhryb.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_pZG14p34-tvEAB2EEl3Bjg_E6ytZgxu";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const grid = document.getElementById("tokenGrid");
+const connection = document.getElementById("connection");
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function updateClock() {
+    document.getElementById("clock").textContent =
+        new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            dateStyle: "medium",
+            timeStyle: "medium"
+        });
+}
+
+async function loadTokens() {
+    try {
+        const { data, error } = await db.rpc(
+            "get_public_queue_display"
+        );
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            grid.innerHTML = `
+                <div class="empty">
+                    <h2>No Active Tokens</h2>
+                    <p>Currently no tokens are being called.</p>
+                </div>
+            `;
+        } else {
+            grid.innerHTML = data.map(token => {
+                const isServing =
+                    token.token_status === "SERVING";
+
+                return `
+                <article class="token-card ${isServing ? "serving" : ""}">
+                    <span class="status">
+                        ${isServing ? "SERVING" : "PLEASE PROCEED"}
+                    </span>
+
+                    <div class="token-number">
+                        ${escapeHTML(token.token_number)}
+                    </div>
+
+                    <div class="details">
+                        <div class="detail">
+                            <small>COUNTER</small>
+                            <strong>
+                                ${escapeHTML(token.counter_name || "Not Assigned")}
+                            </strong>
+                        </div>
+
+                        <div class="detail">
+                            <small>ADMISSION NO.</small>
+                            <strong>
+                                ${escapeHTML(token.admission_display || "N/A")}
+                            </strong>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join("");
+        }
+
+        connection.textContent =
+            "● LIVE DATA · Last updated: " +
+            new Date().toLocaleTimeString("en-IN");
+
+        connection.style.color = "#65d995";
+
+    } catch (error) {
+        console.error("Display error:", error);
+
+        connection.textContent =
+            "Connection issue. Retrying automatically...";
+
+        connection.style.color = "#ff7777";
+    }
+}
+
+updateClock();
+loadTokens();
+
+setInterval(updateClock, 1000);
+setInterval(loadTokens, 5000);
+</script>
+
+</body>
+</html>
