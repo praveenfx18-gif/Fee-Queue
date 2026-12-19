@@ -88,38 +88,99 @@ const SUPABASE_KEY = "sb_publishable_pZG14p34-tvEAB2EEl3Bjg_E6ytZgxu";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let voiceEnabled = false;
+
+// Tokens waiting for voice announcement
+const speechQueue = [];
+
+// Prevent duplicate announcements
 const announcedTokens = new Set();
 
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#039;"
-  })[char]);
-}
+// Check whether an announcement is currently playing
+let isSpeaking = false;
 
-function formatToken(number){
-  return "F" + String(number).padStart(3,"0");
-}
 
-function announceToken(token){
-  if(!voiceEnabled || token.token_status !== "CALLED") return;
+function announceToken(token) {
+
+  if (!voiceEnabled) return;
+
+  if (token.token_status !== "CALLED") return;
+
+  if (!("speechSynthesis" in window)) return;
 
   const key = `${token.token_number}-${token.counter_name}`;
-  if(announcedTokens.has(key)) return;
+
+  // Already announced or waiting in queue
+  if (announcedTokens.has(key)) return;
 
   announcedTokens.add(key);
 
-  if(!("speechSynthesis" in window)) return;
+  speechQueue.push({
+    key: key,
+    message:
+      `Token ${formatToken(token.token_number)}, ` +
+      `please proceed to ${token.counter_name || "the counter"}.`
+  });
+
+  processSpeechQueue();
+}
+
+
+function processSpeechQueue() {
+
+  // Wait if another announcement is playing
+  if (isSpeaking || !voiceEnabled) return;
+
+  // Nothing left in queue
+  if (speechQueue.length === 0) return;
+
+  const nextAnnouncement = speechQueue.shift();
+
+  isSpeaking = true;
 
   const message = new SpeechSynthesisUtterance(
-    `Token ${formatToken(token.token_number)}, please proceed to ${token.counter_name || "the counter"}.`
+    nextAnnouncement.message
   );
 
   message.lang = "en-IN";
   message.rate = 0.9;
+  message.pitch = 1;
+
+  message.onend = function () {
+
+    isSpeaking = false;
+
+    // Play the next announcement
+    processSpeechQueue();
+  };
+
+  message.onerror = function () {
+
+    isSpeaking = false;
+
+    // Continue even if one announcement fails
+    processSpeechQueue();
+  };
+
   window.speechSynthesis.speak(message);
 }
 
+
+function enableVoice() {
+
+  if (!("speechSynthesis" in window)) {
+
+    alert("Voice announcement is not supported in this browser.");
+
+    return;
+  }
+
+  voiceEnabled = true;
+
+  document.getElementById("voiceBtn").textContent =
+    "🔊 Voice Enabled";
+
+  loadTokens();
+}
 function enableVoice(){
   if(!("speechSynthesis" in window)){
     alert("Voice announcement is not supported in this browser.");
@@ -134,6 +195,7 @@ function enableVoice(){
   loadTokens();
 }
 
+
 async function loadTokens(){
   const {data,error} = await db.rpc("get_public_queue_display");
 
@@ -147,31 +209,69 @@ async function loadTokens(){
   }
 
   const rows = data || [];
+
   const active = rows.filter(t =>
     ["CALLED","SERVING"].includes(t.token_status)
   );
-  const waiting = rows.filter(t => t.token_status === "WAITING");
 
+  const waiting = rows.filter(t =>
+    t.token_status === "WAITING"
+  );
+
+  // NOW SERVING
   document.getElementById("activeTokens").innerHTML =
     active.length ? active.map(t => `
       <div class="card">
         <div class="status">${escapeHTML(t.token_status)}</div>
-        <div class="token">${formatToken(t.token_number)}</div>
-        <div class="counter">${escapeHTML(t.counter_name || "Counter")}</div>
-        <div class="admission">Admission: ${escapeHTML(t.admission_display || "—")}</div>
-      </div>
-    `).join("") : '<div class="empty">No active tokens right now.</div>';
 
+        <div class="token">
+          ${formatToken(t.token_number)}
+        </div>
+
+        <div class="counter">
+          ${escapeHTML(t.counter_name || "Counter")}
+        </div>
+
+        <p>
+          <strong>Student Name:</strong><br>
+          ${escapeHTML(t.student_name || "Not available")}
+        </p>
+
+        <div class="admission">
+          Admission No: ${escapeHTML(t.admission_display || "—")}
+        </div>
+      </div>
+    `).join("") :
+    '<div class="empty">No active tokens right now.</div>';
+
+  // UPCOMING QUEUE
   document.getElementById("waitingTokens").innerHTML =
     waiting.length ? waiting.map(t => `
       <div class="waiting-card">
-        <div class="waiting-token">${formatToken(t.token_number)}</div>
+        <div>
+          <div class="waiting-token">
+            ${formatToken(t.token_number)}
+          </div>
+
+          <div>
+            <strong>
+              ${escapeHTML(t.student_name || "Not available")}
+            </strong>
+          </div>
+
+          <div class="waiting-counter">
+            Admission: ${escapeHTML(t.admission_display || "—")}
+          </div>
+        </div>
+
         <div class="waiting-counter">WAITING</div>
       </div>
-    `).join("") : '<div class="empty">No waiting tokens.</div>';
+    `).join("") :
+    '<div class="empty">No waiting tokens.</div>';
 
   active.forEach(announceToken);
 }
+
 
 loadTokens();
 setInterval(loadTokens,5000);
